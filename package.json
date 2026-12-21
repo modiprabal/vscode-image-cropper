@@ -38,7 +38,7 @@
     "commands": [
       {
         "command": "quickImageCropper.cropImage",
-        "title": "Crop Image",
+        "title": "Quick Image Cropper",
         "icon": "$(crop)"
       }
     ],
@@ -59,7 +59,7 @@
         {
           "command": "quickImageCropper.cropImage",
           "when": "resourceExtname =~ /^\\.(png|jpe?g|webp|bmp|gif|avif)$/i",
-          "group": "2_workspace@1"
+          "group": "navigation@1"
         }
       ],
       "editor/title": [
