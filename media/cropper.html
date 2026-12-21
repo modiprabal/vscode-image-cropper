@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src {{cspSource}} data: blob:; style-src {{cspSource}}; script-src 'nonce-{{nonce}}';"
+  />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Image Cropper</title>
+  <link rel="stylesheet" href="{{cssUri}}" />
+</head>
+<body>
+  <div class="app">
+    <header class="toolbar">
+      <div class="toolbar-row presets-row">
+        <span class="section-label">Presets</span>
+        <div id="presetList" class="preset-list"></div>
+      </div>
+      <div class="toolbar-row tools-row">
+        <div class="tool-group">
+          <button id="btnAutoMatch" class="btn btn-subtle" title="Select the closest preset to the image aspect ratio">Auto-Match</button>
+          <button id="btnSwapRatio" class="btn btn-subtle" title="Swap width and height (F)">Swap W/H</button>
+          <button id="btnFillCrop" class="btn btn-subtle" title="Expand crop box to maximum size for current ratio">Max Fit</button>
+          <button id="btnReset" class="btn btn-subtle" title="Reset crop, rotation, and zoom (R)">Reset</button>
+        </div>
+        <div class="divider"></div>
+        <div class="tool-group">
+          <button id="btnRotateLeft" class="btn btn-subtle" title="Rotate 90° counter-clockwise">↺ -90°</button>
+          <button id="btnRotateRight" class="btn btn-subtle" title="Rotate 90° clockwise">↻ +90°</button>
+          <button id="btnFlipH" class="btn btn-subtle" title="Flip horizontally">⇆ Flip H</button>
+          <button id="btnGrid" class="btn btn-subtle is-active" title="Toggle rule-of-thirds grid (G)">Grid</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="tool-group zoom-group">
+          <button id="btnZoomOut" class="btn btn-icon" title="Zoom out (-)">-</button>
+          <button id="btnZoomFit" class="btn btn-subtle" title="Fit image to view (0)">Fit</button>
+          <button id="btnZoomIn" class="btn btn-icon" title="Zoom in (+)">+</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="stage" class="stage">
+      <canvas id="canvas"></canvas>
+      <div id="emptyState" class="empty-state">Loading image...</div>
+      <div class="stage-hint">Drag box to move • Drag handles to resize • Wheel to zoom • Space + drag to pan • Right-click to copy</div>
+      <div id="contextMenu" class="context-menu is-hidden" role="menu">
+        <button type="button" class="context-menu-item" role="menuitem" data-action="copy">
+          <span>Copy Cropped Image</span>
+          <span class="context-menu-shortcut">Ctrl/Cmd+C</span>
+        </button>
+        <button type="button" class="context-menu-item" role="menuitem" data-action="saveNew">
+          <span>Save as New</span>
+          <span class="context-menu-shortcut">Ctrl/Cmd+S</span>
+        </button>
+        <div class="context-menu-sep" role="separator"></div>
+        <button type="button" class="context-menu-item" role="menuitem" data-action="fillCrop">
+          <span>Max Fit</span>
+        </button>
+        <button type="button" class="context-menu-item" role="menuitem" data-action="reset">
+          <span>Reset</span>
+          <span class="context-menu-shortcut">R</span>
+        </button>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-row meta-row">
+        <div class="metrics">
+          <span class="metric"><strong>File:</strong> <span id="metaFile">-</span></span>
+          <span class="metric"><strong>Source:</strong> <span id="metaSource">-</span></span>
+          <span class="metric"><strong>Crop:</strong> <span id="metaCrop">-</span></span>
+          <span class="metric metric-output"><strong>Output:</strong> <span id="metaOutput">-</span></span>
+        </div>
+        <div id="statusMessage" class="status-message" aria-live="polite"></div>
+      </div>
+
+      <div class="footer-row export-row">
+        <div class="control-group">
+          <label class="control-label">Size</label>
+          <div class="segmented" role="group" aria-label="Export sizing mode">
+            <button id="modeExact" class="seg-btn is-active" data-mode="exact" title="Resize cropped area to exact preset pixel dimensions">Exact Preset</button>
+            <button id="modeNative" class="seg-btn" data-mode="native" title="Keep original cropped pixel dimensions">Native Crop</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="formatSelect">Format</label>
+          <select id="formatSelect" class="select">
+            <option value="original">Match Original</option>
+            <option value="image/png">PNG (Lossless)</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/webp">WebP</option>
+          </select>
+        </div>
+
+        <div id="qualityWrap" class="control-group is-hidden">
+          <label class="control-label" for="qualityRange">Quality <span id="qualityVal">95%</span></label>
+          <input id="qualityRange" class="range" type="range" min="60" max="100" step="1" value="95" />
+        </div>
+
+        <div class="control-group filename-group">
+          <label class="control-label" for="outputName">New File</label>
+          <input id="outputName" class="input" type="text" spellcheck="false" placeholder="cropped.png" />
+        </div>
+
+        <div class="save-actions">
+          <button id="btnCopy" class="btn btn-subtle" title="Copy cropped image to clipboard (Cmd/Ctrl+C)">Copy</button>
+          <button id="btnSaveNew" class="btn btn-primary" title="Save cropped image as a new file in the same folder (Cmd/Ctrl+S)">Save as New</button>
+          <button id="btnOverwrite" class="btn btn-danger" title="Overwrite the existing image file in place">Overwrite Existing</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script nonce="{{nonce}}" src="{{jsUri}}"></script>
+</body>
+</html>

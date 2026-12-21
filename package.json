@@ -1,0 +1,181 @@
+{
+  "name": "quick-image-cropper",
+  "displayName": "Quick Image Cropper",
+  "description": "Fast, offline visual image cropper inside VS Code with customizable aspect ratio presets, exact-size or native export, zoom/pan, rotate/flip, and Save as New or Overwrite.",
+  "version": "0.1.0",
+  "publisher": "modiprabal",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/modiprabal/vscode-image-cropper.git"
+  },
+  "homepage": "https://github.com/modiprabal/vscode-image-cropper#readme",
+  "bugs": {
+    "url": "https://github.com/modiprabal/vscode-image-cropper/issues"
+  },
+  "keywords": [
+    "image cropper",
+    "crop image",
+    "image editor",
+    "resize",
+    "aspect ratio",
+    "comfyui",
+    "draw things",
+    "webp",
+    "png",
+    "jpeg"
+  ],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "quickImageCropper.cropImage",
+        "title": "Crop Image",
+        "icon": "$(crop)"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "quickImageCropper.editor",
+        "displayName": "Quick Image Cropper",
+        "selector": [
+          {
+            "filenamePattern": "*.{png,jpg,jpeg,webp,bmp,gif,avif}"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "quickImageCropper.cropImage",
+          "when": "resourceExtname =~ /^\\.(png|jpe?g|webp|bmp|gif|avif)$/i",
+          "group": "2_workspace@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "quickImageCropper.cropImage",
+          "when": "resourceExtname =~ /^\\.(png|jpe?g|webp|bmp|gif|avif)$/i",
+          "group": "navigation@1"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "quickImageCropper.cropImage",
+          "when": "resourceExtname =~ /^\\.(png|jpe?g|webp|bmp|gif|avif)$/i",
+          "group": "1_open@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Quick Image Cropper",
+      "properties": {
+        "quickImageCropper.presets": {
+          "type": "array",
+          "description": "Aspect ratio and target pixel size presets shown in the cropper toolbar.",
+          "default": [
+            {
+              "id": "1x1-square",
+              "label": "1:1 Square",
+              "width": 1024,
+              "height": 1024,
+              "suffix": "1x1_1024x1024"
+            },
+            {
+              "id": "16x9-widescreen",
+              "label": "16:9 Widescreen",
+              "width": 1920,
+              "height": 1080,
+              "suffix": "16x9_1920x1080"
+            },
+            {
+              "id": "4x3-standard",
+              "label": "4:3 Standard",
+              "width": 1280,
+              "height": 960,
+              "suffix": "4x3_1280x960"
+            },
+            {
+              "id": "4x5-portrait",
+              "label": "4:5 Portrait",
+              "width": 1080,
+              "height": 1350,
+              "suffix": "4x5_1080x1350"
+            },
+            {
+              "id": "2x3-portrait",
+              "label": "2:3 Portrait",
+              "width": 832,
+              "height": 1248,
+              "suffix": "2x3_832x1248"
+            },
+            {
+              "id": "3x2-landscape",
+              "label": "3:2 Landscape",
+              "width": 1248,
+              "height": 832,
+              "suffix": "3x2_1248x832"
+            },
+            {
+              "id": "9x16-vertical",
+              "label": "9:16 Vertical",
+              "width": 1080,
+              "height": 1920,
+              "suffix": "9x16_1080x1920"
+            }
+          ],
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "width",
+              "height"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              },
+              "suffix": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "quickImageCropper.defaultExportMode": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "native"
+          ],
+          "default": "exact",
+          "description": "Default export sizing: 'exact' resizes to preset pixels, 'native' keeps cropped source pixels."
+        },
+        "quickImageCropper.confirmOverwrite": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a confirmation dialog before overwriting the existing image file."
+        }
+      }
+    }
+  }
+}
