@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- **Pixel-perfect 1:1 cropping**: Snaps crop coordinates to integer pixels with smoothing disabled when exporting at 1:1 (Native Crop or exact pixel match) to eliminate sub-pixel interpolation blur.
+- **Multi-step progressive downscaling**: Uses mipmap-style 2x halving passes before the final high-quality resample for sharper edges and cleaner text when downscaling high-resolution images to preset sizes.
+- **White alpha matte for JPEG export**: Transparent PNG/WebP regions now composite cleanly onto white instead of black when exported as JPEG.
+- **Upscale indicator**: Output metrics now display a `(1:1)` indicator for lossless native crops and an amber upscale warning (`↑ N.N×`) whenever a crop is smaller than the selected Exact Preset size.
+
 ## 0.1.0
 
 - Initial public release of **Quick Image Cropper**.

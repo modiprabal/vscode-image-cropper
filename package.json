@@ -2,7 +2,7 @@
   "name": "quick-image-cropper",
   "displayName": "Quick Image Cropper",
   "description": "Fast, offline visual image cropper inside VS Code with customizable aspect ratio presets, exact-size or native export, zoom/pan, rotate/flip, and Save as New or Overwrite.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "modiprabal",
   "license": "MIT",
   "icon": "media/icon.png",

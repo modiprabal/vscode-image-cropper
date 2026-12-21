@@ -136,14 +136,25 @@
     return "image/png";
   }
 
+  function getSnappedCropRect() {
+    const { w: imgW, h: imgH } = getWorkDims();
+    if (!imgW || !imgH) {
+      return { x: 0, y: 0, w: 1, h: 1 };
+    }
+    const x = Math.max(0, Math.min(imgW - 1, Math.round(state.crop.x)));
+    const y = Math.max(0, Math.min(imgH - 1, Math.round(state.crop.y)));
+    const w = Math.max(1, Math.min(imgW - x, Math.round(state.crop.w)));
+    const h = Math.max(1, Math.min(imgH - y, Math.round(state.crop.h)));
+    return { x, y, w, h };
+  }
+
   function getOutputDimensions() {
     const preset = getActivePreset();
-    const cropW = Math.max(1, Math.round(state.crop.w));
-    const cropH = Math.max(1, Math.round(state.crop.h));
+    const snapped = getSnappedCropRect();
     if (state.exportMode === "exact" && preset.width > 0 && preset.height > 0) {
       return { width: preset.width, height: preset.height };
     }
-    return { width: cropW, height: cropH };
+    return { width: snapped.w, height: snapped.h };
   }
 
   function rebuildWorkCanvas() {
@@ -338,12 +349,31 @@
     const { w, h } = getWorkDims();
     els.metaFile.textContent = state.fileName || "-";
     els.metaSource.textContent = w && h ? `${w} × ${h}` : "-";
-    els.metaCrop.textContent = w && h ? `${Math.round(state.crop.w)} × ${Math.round(state.crop.h)}` : "-";
     if (w && h) {
+      const snapped = getSnappedCropRect();
       const out = getOutputDimensions();
-      els.metaOutput.textContent = `${out.width} × ${out.height}`;
+      els.metaCrop.textContent = `${snapped.w} × ${snapped.h}`;
+
+      const isUpscaling = out.width > snapped.w || out.height > snapped.h;
+      const isPixelPerfect = out.width === snapped.w && out.height === snapped.h;
+      els.metaOutput.classList.toggle("is-upscaling", isUpscaling);
+
+      if (isUpscaling) {
+        const scale = Math.max(out.width / snapped.w, out.height / snapped.h);
+        els.metaOutput.textContent = `${out.width} × ${out.height} (↑ ${scale.toFixed(1)}×)`;
+        els.metaOutput.title = "Crop area is smaller than target preset size and will be upscaled. Switch to Native Crop for 1:1 quality.";
+      } else if (isPixelPerfect) {
+        els.metaOutput.textContent = `${out.width} × ${out.height} (1:1)`;
+        els.metaOutput.title = "Pixel-perfect 1:1 crop with zero resampling";
+      } else {
+        els.metaOutput.textContent = `${out.width} × ${out.height}`;
+        els.metaOutput.title = "Downscaled using multi-step high-quality resampling";
+      }
     } else {
+      els.metaCrop.textContent = "-";
       els.metaOutput.textContent = "-";
+      els.metaOutput.classList.remove("is-upscaling");
+      els.metaOutput.title = "";
     }
     els.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
   }
@@ -629,26 +659,76 @@
     state.crop = { x: newX, y: newY, w: newW, h: newH };
   }
 
-  function renderCroppedCanvas() {
+  function renderCroppedCanvas(targetMime = "image/png") {
+    const snapped = getSnappedCropRect();
     const out = getOutputDimensions();
+    const needsWhiteMatte = targetMime === "image/jpeg";
+
+    // Step 1: Extract exact integer-aligned source crop (pixel-perfect 1:1)
+    let curCanvas = document.createElement("canvas");
+    curCanvas.width = snapped.w;
+    curCanvas.height = snapped.h;
+    const cctx = curCanvas.getContext("2d");
+    cctx.imageSmoothingEnabled = false;
+    cctx.drawImage(
+      state.workCanvas,
+      snapped.x,
+      snapped.y,
+      snapped.w,
+      snapped.h,
+      0,
+      0,
+      snapped.w,
+      snapped.h
+    );
+
+    // If 1:1 pixel match, return directly (with white matte if JPEG)
+    if (out.width === snapped.w && out.height === snapped.h) {
+      if (!needsWhiteMatte) {
+        return { outCanvas: curCanvas, out };
+      }
+      const matted = document.createElement("canvas");
+      matted.width = out.width;
+      matted.height = out.height;
+      const mctx = matted.getContext("2d");
+      mctx.fillStyle = "#ffffff";
+      mctx.fillRect(0, 0, out.width, out.height);
+      mctx.imageSmoothingEnabled = false;
+      mctx.drawImage(curCanvas, 0, 0);
+      return { outCanvas: matted, out };
+    }
+
+    // Step 2: Progressive 2x halving for sharp, alias-free downscaling
+    let curW = snapped.w;
+    let curH = snapped.h;
+    while (curW * 0.5 >= out.width && curH * 0.5 >= out.height) {
+      const nextW = Math.max(out.width, Math.round(curW * 0.5));
+      const nextH = Math.max(out.height, Math.round(curH * 0.5));
+      const stepCanvas = document.createElement("canvas");
+      stepCanvas.width = nextW;
+      stepCanvas.height = nextH;
+      const sctx = stepCanvas.getContext("2d");
+      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingQuality = "high";
+      sctx.drawImage(curCanvas, 0, 0, curW, curH, 0, 0, nextW, nextH);
+      curCanvas = stepCanvas;
+      curW = nextW;
+      curH = nextH;
+    }
+
+    // Step 3: Final high-quality resample to exact target dimensions
     const outCanvas = document.createElement("canvas");
     outCanvas.width = out.width;
     outCanvas.height = out.height;
     const octx = outCanvas.getContext("2d");
+    if (needsWhiteMatte) {
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(0, 0, out.width, out.height);
+    }
     octx.imageSmoothingEnabled = true;
     octx.imageSmoothingQuality = "high";
+    octx.drawImage(curCanvas, 0, 0, curW, curH, 0, 0, out.width, out.height);
 
-    octx.drawImage(
-      state.workCanvas,
-      state.crop.x,
-      state.crop.y,
-      state.crop.w,
-      state.crop.h,
-      0,
-      0,
-      out.width,
-      out.height
-    );
     return { outCanvas, out };
   }
 
@@ -724,9 +804,8 @@
     updateControls();
     setStatus(mode === "overwrite" ? "Overwriting..." : "Saving...");
 
-    const { outCanvas } = renderCroppedCanvas();
-
     const mimeType = mode === "overwrite" ? state.origMime : getEffectiveMime();
+    const { outCanvas } = renderCroppedCanvas(mimeType);
 
     const dataUrl =
       mimeType === "image/png"
