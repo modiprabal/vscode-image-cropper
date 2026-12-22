@@ -1,5 +1,9 @@
 .DS_Store
 *.vsix
 .git/**
+.github/**
 .gitignore
 node_modules/**
+CONTRIBUTING.md
+SECURITY.md
+CODE_OF_CONDUCT.md
